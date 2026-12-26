@@ -1,0 +1,8 @@
+---
+import { Image } from 'astro:assets';
+const { src, alt, sizes = '100vw', eager = false } = Astro.props;
+const widths = [480, 960, 1440, 1920, 2560].filter((w) => w < src.width).concat(src.width);
+---
+<div class="shot" style={`--r:${(src.width / src.height).toFixed(3)}`}>
+  <Image src={src} alt={alt} widths={widths} sizes={sizes} quality={78} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} />
+</div>

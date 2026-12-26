@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+.env*
+
+# Private: the CV holds a phone number and a personal email
+*.pdf
+
+# Source renders stay on this computer. `npm run images` makes the web copies in src/assets/work
+/Bellerina/
+/Between Space and infinity/
+/Brookwook Archviz/
+/Caspian 2.0 Archviz/
+/Caspian Archviz/
+/Corridor/
+/Flag's of silent sky/
+/Misty pond/
+/North Bend/
+/Pollachi Archviz/
+/Potter's wheel/
+/Swamp/
+/Whispers of Nature/
+/The Vee Mountain Pass/
+/Teaser/

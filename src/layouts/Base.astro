@@ -1,0 +1,47 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { getImage } from 'astro:assets';
+import '@fontsource-variable/anybody/standard.css';
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '../styles/site.css';
+import { site } from '../data/site.js';
+import { imagesOf } from '../data/images.js';
+const { title, description = site.description, view = 'page', image = imagesOf('swamp')[0] } = Astro.props;
+const og = await getImage({ src: image, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const full = title ? `${title} | ${site.name}` : `${site.name} | ${site.artist}, 3D artist`;
+const abs = (p) => (Astro.site ? new URL(p, Astro.site).href : p);
+const person = { '@context': 'https://schema.org', '@type': 'Person', name: site.artist, alternateName: site.name, jobTitle: '3D Artist', sameAs: site.links.map((l) => l.url) };
+---
+<!doctype html>
+<html lang="en" data-view={view} transition:animate="none">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{full}</title>
+  <meta name="description" content={description}>
+  <meta name="theme-color" content="#0f4247">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  {Astro.site && <link rel="canonical" href={abs(Astro.url.pathname)}>}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content={full}>
+  <meta property="og:description" content={description}>
+  <meta property="og:image" content={abs(og.src)}>
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+  <ClientRouter />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="space" aria-hidden="true" transition:persist></div>
+  <canvas id="gl" aria-hidden="true" transition:persist></canvas>
+  <header>
+    <a class="logo" href="/">3dxcuse</a>
+    <nav aria-label="Main"><a href="/#work">Work</a><a href="/#films">Films</a><a href="/cv">CV</a><a href="/#contact">Contact</a></nav>
+  </header>
+  <main id="main"><slot /></main>
+  <dialog id="player" aria-label="Film player"><button class="btn" data-close>Close</button><div class="screen"></div></dialog>
+  <canvas id="wipe" aria-hidden="true" transition:persist></canvas>
+  <div id="cur" aria-hidden="true" transition:persist><i class="cube"><b></b><b></b><b></b><b></b><b></b><b></b></i><span></span></div>
+  <script>import '../scripts/main.js';</script>
+</body>
+</html>

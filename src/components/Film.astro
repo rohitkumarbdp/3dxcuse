@@ -1,0 +1,14 @@
+---
+import { youtubeId } from '../data/films.js';
+const { film, index } = Astro.props;
+const id = youtubeId(film.youtube);
+const Tag = id ? 'button' : 'div';
+---
+<Tag class="film" data-hue={index} data-yt={id || undefined} data-title={film.title} data-cur={id ? 'Play' : undefined} type={id ? 'button' : undefined}>
+  <div class="scr">
+    <canvas width="64" height="36" aria-hidden="true"></canvas>
+    {id && <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy">}
+    {id && <i class="play" aria-hidden="true"></i>}
+  </div>
+  <b>{film.title}</b>{!id && <small>Coming soon</small>}
+</Tag>

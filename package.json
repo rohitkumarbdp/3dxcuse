@@ -1,0 +1,22 @@
+{
+  "name": "3dxcuse",
+  "type": "module",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "images": "node scripts/images.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^6.0.0",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
+    "astro": "^7.5.3",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  }
+}

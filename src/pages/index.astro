@@ -1,0 +1,72 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+import Film from '../components/Film.astro';
+import { projects } from '../data/projects.js';
+import { films } from '../data/films.js';
+import { site } from '../data/site.js';
+import { imagesOf, portrait, countLabel } from '../data/images.js';
+
+const list = projects.map((p) => ({ ...p, images: imagesOf(p.slug) })).filter((p) => p.images.length);
+const hero = list.find((p) => p.slug === 'swamp') ?? list[0];
+const cubes = await getImage({ src: hero.images[0], width: 256, format: 'jpg' });
+const face = portrait && (await getImage({ src: portrait, width: 400, format: 'jpg' }));
+const ratio = hero.images[0].width / hero.images[0].height;
+---
+<Base view="home">
+  <section class="hero" id="home">
+    <div class="face" id="face" data-portrait={face?.src}></div>
+    <div class="heroText">
+      <h1 class="flex">3dxcuse</h1>
+      <p class="lead">Akshat Patel builds worlds in 3D. Environment artist from Lucknow, India.</p>
+      <p><a class="btn" href="#films">Watch the films</a> <a class="btn line" href="#work">See the work</a></p>
+    </div>
+  </section>
+
+  <section class="void"><blockquote>
+    <p class="flex">“How hard can it be?”</p>
+    <footer>Akshat, on seeing a video of The Vee Mountain Pass and deciding to rebuild it in 3D</footer>
+  </blockquote></section>
+
+  <section class="reveal" id="reveal"><div class="pin">
+    <a class="frame" id="frame" href={`/work/${hero.slug}`} data-cur="Open" data-cubes={cubes.src} style={`aspect-ratio:${ratio.toFixed(3)}`}>
+      <Shot src={hero.images[0]} alt="A burning chapel reflected in a forest swamp at dusk" sizes="92vw" />
+    </a>
+    <div class="cap" id="cap"><h2>{hero.title}</h2><p>{hero.text} Made in Blender, Houdini and Gaea.</p></div>
+  </div></section>
+
+  <section class="band" id="work">
+    <div class="head"><h2 class="flex">Work</h2>
+      <div class="filters" role="group" aria-label="Filter projects">
+        <button type="button" aria-pressed="true" data-f="">All</button><button type="button" aria-pressed="false" data-f="world">Worlds</button><button type="button" aria-pressed="false" data-f="archviz">Archviz</button>
+      </div>
+    </div>
+    <div id="grid">
+      {list.map((p) => (
+        <a class="tile" href={`/work/${p.slug}`} data-type={p.type} data-cur="Open" style={`--r:${(p.images[0].width / p.images[0].height).toFixed(3)}`}>
+          <Shot src={p.images[0]} alt={`${p.title}, 3D render`} sizes="(max-width:800px) 92vw, 60vw" />
+          <h3>{p.title}</h3><p>{countLabel(p.images.length)}, {p.year}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section id="films"><div class="stick">
+    <div class="head pad"><h2 class="flex">Films</h2></div>
+    <div class="reel" id="reel" tabindex="0" role="group" aria-label="Films">{films.map((f, i) => <Film film={f} index={i} />)}</div>
+  </div></section>
+
+  <section class="cvcall band"><a href="/cv" data-cur="Read"><span class="flex big">The CV</span><span>Studios, film work and tools, laid out as a flight through his career</span></a></section>
+
+  <section class="contact band" id="contact">
+    <div class="mark" id="mark" role="img" aria-label="3dxcuse, spelled in cubes"></div>
+    <div class="cols"><h2>Have a world that needs building?</h2>
+      <div><p>Akshat is open to freelance work.</p>
+        {site.email && <p><a class="mail" href={`mailto:${site.email}`}>{site.email}</a></p>}
+        {site.phone && <p><a class="mail" href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></p>}
+        <p>{site.links.map((l, i) => <><a class:list={['btn', { line: i }]} href={l.url} target="_blank" rel="noopener">{l.label}</a>{' '}</>)}</p>
+      </div>
+    </div>
+  </section>
+</Base>

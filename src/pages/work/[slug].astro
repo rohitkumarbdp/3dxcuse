@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Film from '../../components/Film.astro';
+import { projects } from '../../data/projects.js';
+import { films } from '../../data/films.js';
+import { imagesOf, countLabel } from '../../data/images.js';
+export function getStaticPaths() {
+  const list = projects.filter((p) => imagesOf(p.slug).length);
+  return list.map((p, i) => ({ params: { slug: p.slug }, props: { p, next: list[(i + 1) % list.length] } }));
+}
+const { p, next } = Astro.props;
+const [cover, ...rest] = imagesOf(p.slug);
+const mine = films.filter((f) => f.project === p.slug && f.youtube);
+const kind = p.type === 'archviz' ? 'Architectural visualization' : '3D environment';
+---
+<Base title={p.title} view="project" image={cover} description={`${p.title}: ${kind.toLowerCase()} by Akshat Patel (3dxcuse), made with ${p.tools.join(', ')}.`}>
+  <article class="project">
+    <div class="top"><button type="button" class="open" data-cur="Zoom" aria-label={`Open ${p.title}, image 1`}><Shot src={cover} alt={`${p.title}, image 1`} eager /></button><h1 class="flex">{p.title}</h1></div>
+    <div class="info">
+      <div><p class="lead">{p.text || `${kind} made in ${p.tools.join(' and ')}.`}</p></div>
+      <div><p>{p.tools.join(', ')}</p><p>{countLabel(rest.length + 1)}, published {p.year}</p><p><a href={`https://www.artstation.com/artwork/${p.artstation}`} target="_blank" rel="noopener">See it on ArtStation</a></p></div>
+    </div>
+    {mine.length > 0 && <div class="clips">{mine.map((f, i) => <Film film={f} index={i} />)}</div>}
+    <div class="shots" data-n={rest.length}>
+      {rest.map((s, i) => <button type="button" class="open" data-cur="Zoom" aria-label={`Open ${p.title}, image ${i + 2}`}><Shot src={s} alt={`${p.title}, image ${i + 2}`} sizes="90vw" /></button>)}
+    </div>
+    <div class="next"><p>Next project</p><a href={`/work/${next.slug}`} class="big" data-cur="Next">{next.title}</a></div>
+  </article>
+  <dialog id="zoom" aria-label={`${p.title} images`}>
+    <img alt=""><div class="bar"><button type="button" class="btn line" data-step="-1">Previous</button><span aria-live="polite"></span><button type="button" class="btn line" data-step="1">Next</button><button type="button" class="btn" data-close>Close</button></div>
+  </dialog>
+</Base>

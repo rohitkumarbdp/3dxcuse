@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import { cv } from '../data/cv.js';
+import { projects } from '../data/projects.js';
+const n = {};
+projects.forEach((p) => p.tools.forEach((t) => (n[t] = (n[t] || 0) + 1)));
+const tools = Object.entries(n).sort((a, b) => b[1] - a[1]);
+const total = projects.length;
+---
+<Base title="CV" view="cv" description="CV of Akshat Patel (3dxcuse), 3D artist generalist: film production, architectural visualization, environments, tools and education.">
+  <article class="cv band">
+    <h1 class="flex">Akshat Patel</h1>
+    <p class="lead">{cv.summary}</p>
+    <div class="path" id="path">
+      <svg id="line" aria-hidden="true"><path /><path class="lit" /></svg>
+      {cv.roles.map((r) => (
+        <section class="stop"><p class="dates">{r.dates}</p><h2>{r.title}</h2><p class="at"><b>{r.at}</b>, {r.where}</p><ul>{r.points.map((x) => <li>{x}</li>)}</ul></section>
+      ))}
+      <section class="stop"><h2>Education</h2><p class="at"><b>{cv.education.title}</b>, {cv.education.at}</p></section>
+      <section class="stop"><h2>Languages</h2><ul>{cv.languages.map(([l, v]) => <li><b>{l}</b>, {v.toLowerCase()}</li>)}</ul></section>
+    </div>
+
+    <section class="wins"><h2>Key achievements</h2><ul>{cv.achievements.map((a) => <li>{a}</li>)}</ul></section>
+
+    <section class="kitbag">
+      <div><h2>Core skills</h2><ul class="tags">{cv.skills.map((s) => <li>{s}</li>)}</ul></div>
+      <div><h2>Tools</h2><ul class="tags">{cv.tools.map((s) => <li>{s}</li>)}</ul></div>
+    </section>
+
+    <h2 class="gap">Tools across the portfolio</h2>
+    <p>Software credited on each of the {total} projects on this site. Each square is one project.</p>
+    <div class="tools">
+      {tools.map(([t, k]) => <div class="tool"><span>{t}</span><div aria-hidden="true">{Array.from({ length: total }, (_, i) => <i class:list={{ on: i < k }} />)}</div><span>{k}</span></div>)}
+    </div>
+    <p class="end"><a class="btn" href="/#contact">Get in touch</a></p>
+  </article>
+</Base>
