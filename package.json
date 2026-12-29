@@ -10,8 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "images": "node scripts/images.mjs",
-    "compare": "node scripts/compare.mjs"
+    "images": "node scripts/images.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^6.0.0",

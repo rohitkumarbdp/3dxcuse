@@ -31,7 +31,4 @@ Any static host works. Build command: `npm run build`. Output folder: `dist`. Se
 
 ## Versions
 
-- Version 1: git tag `tree-v1`
-- Version 2: version 1 with a Films section that scrolls down the page, branch `version-2`
-
-To go back to version 1, run `git checkout tree-v1`. To see both next to each other, run `npm run compare` and open http://localhost:4320. It needs a built copy of version 1 in `.compare/v1` and a current build in `dist`.
+The site on `main` is version 1, tagged `version-1`. Earlier designs are only in the git history: the first tree design with sideways films is commit `4a7a5e7`, and the box design is commit `81004ff`.

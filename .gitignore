@@ -23,6 +23,3 @@ dist/
 /Whispers of Nature/
 /The Vee Mountain Pass/
 /Teaser/
-
-# Built copies of saved versions, for npm run compare
-.compare/
