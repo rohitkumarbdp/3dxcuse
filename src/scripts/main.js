@@ -1,5 +1,5 @@
 import { $, $$, calm, clamp, span, isSmall } from './util.js';
-import { branch, sideVines } from './vines.js';
+import { branch, sideVines, filmTree } from './vines.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -31,7 +31,7 @@ function split(e) {
   return { e, c: $$('.ch', e).map((s) => ({ s, w: 100 })) };
 }
 
-// ---------- CV branch, and the branch the films hang from ----------
+// ---------- CV branch, and the tree the films hang from ----------
 function drawPath() {
   const p = $('#path'); if (!p || !p.clientWidth) return;
   let d = '', q;
@@ -42,12 +42,7 @@ function drawPath() {
   });
   path = branch($('#line'), `${d}L${q[0]} ${q[1]}`, { width: isSmall() ? 4 : 7, gap: isSmall() ? 120 : 92, size: isSmall() ? 0.6 : 1, seed: 17, side: 1 });
 }
-function drawHang() {
-  const R = $('#reel'), svg = $('#hang'); hang = null; if (!R || !svg) return;
-  const W = R.scrollWidth; svg.setAttribute('viewBox', `0 0 ${W} 60`); svg.style.width = W + 'px';
-  let d = 'M-20 34', x = -20; for (let i = 0; x < W + 20; i++) { const n = x + 330; d += `C${x + 110} ${i % 2 ? 44 : 14} ${n - 110} ${i % 2 ? 42 : 12} ${n} ${i % 2 ? 34 : 26}`; x = n; }
-  hang = branch(svg, d, { width: 9, gap: 66, size: 1, seed: 23 });
-}
+function drawHang() { const R = $('#reel'), svg = $('#hang'); hang = R && svg ? filmTree(R, svg) : null; }
 const ro = new ResizeObserver(() => { drawPath(); drawHang(); vines.forEach((v) => v.draw()); });
 
 // ---------- Full-size images on project pages ----------
@@ -164,8 +159,7 @@ function frame(ms) {
       const h = $('#heroText'), a = 1 - span(q, 0.16, 0.32), z = $('#quote'); h.style.opacity = a; h.style.visibility = a ? 'visible' : 'hidden'; h.style.transform = `translateY(${(a - 1) * 60}px)`; z.style.opacity = span(q, 0.74, 0.86);
     }
     const R = $('#reel');
-    if (!isSmall() && !calm) { const f = $('#films').getBoundingClientRect(), v = clamp(-f.top / (f.height - H)); R.style.transform = `translateX(${-v * (R.scrollWidth - innerWidth)}px)`; R.style.setProperty('--swing', `${clamp(dv / 26, -2.4, 2.4)}deg`); hang?.(((v * (R.scrollWidth - innerWidth) + innerWidth * 0.94 * span(f.top, H * 0.9, 0)) / R.scrollWidth)); }
-    else { R.style.transform = ''; hang?.(1); }
+    if (hang) { const b = R.getBoundingClientRect(); if (calm) hang(1e6); else if (b.top < H * 1.5 && b.bottom > -H) hang(H * 0.86 - b.top); }
     if (!calm && !isSmall()) $$('.tile').forEach((c, i) => { const b = c.getBoundingClientRect(); if (b.bottom > -200 && b.top < H + 200) c.style.setProperty('--y', i % 2 ? ((b.top + b.height / 2) / H - 0.5) * 60 + 'px' : '0px'); });
   }
   if (view === 'cv' && $('#path')) {

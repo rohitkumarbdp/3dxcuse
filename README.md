@@ -28,3 +28,10 @@ Then open http://localhost:4321.
 ## Publish
 
 Any static host works. Build command: `npm run build`. Output folder: `dist`. Set the environment variable `SITE_URL` to the final address, for example `https://example.com`, so shared links show the right preview.
+
+## Versions
+
+- Version 1: git tag `tree-v1`
+- Version 2: version 1 with a Films section that scrolls down the page, branch `version-2`
+
+To go back to version 1, run `git checkout tree-v1`. To see both next to each other, run `npm run compare` and open http://localhost:4320. It needs a built copy of version 1 in `.compare/v1` and a current build in `dist`.

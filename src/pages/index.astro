@@ -51,10 +51,10 @@ const ratio = hero.images[0].width / hero.images[0].height;
     </div>
   </section>
 
-  <section id="films"><div class="stick">
+  <section id="films">
     <div class="head pad"><h2 class="flex">Films</h2></div>
-    <div class="reel" id="reel" tabindex="0" role="group" aria-label="Films"><svg id="hang" aria-hidden="true"></svg>{films.map((f) => <Film film={f} />)}</div>
-  </div></section>
+    <div class="reel" id="reel" role="group" aria-label="Films"><svg id="hang" aria-hidden="true"></svg>{films.map((f) => <Film film={f} />)}</div>
+  </section>
 
   <section class="cvcall band"><a href="/cv" data-cur="Read"><span class="flex big">The CV</span><span>Studios, film work and tools, laid out along a growing branch</span></a></section>
 
