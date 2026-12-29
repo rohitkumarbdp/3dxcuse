@@ -12,7 +12,7 @@ const total = projects.length;
     <h1 class="flex">Akshat Patel</h1>
     <p class="lead">{cv.summary}</p>
     <div class="path" id="path">
-      <svg id="line" aria-hidden="true"><path /><path class="lit" /></svg>
+      <svg id="line" aria-hidden="true"></svg>
       {cv.roles.map((r) => (
         <section class="stop"><p class="dates">{r.dates}</p><h2>{r.title}</h2><p class="at"><b>{r.at}</b>, {r.where}</p><ul>{r.points.map((x) => <li>{x}</li>)}</ul></section>
       ))}
@@ -28,9 +28,9 @@ const total = projects.length;
     </section>
 
     <h2 class="gap">Tools across the portfolio</h2>
-    <p>Software credited on each of the {total} projects on this site. Each square is one project.</p>
+    <p>Software credited on each of the {total} projects on this site. Each leaf is one project.</p>
     <div class="tools">
-      {tools.map(([t, k]) => <div class="tool"><span>{t}</span><div aria-hidden="true">{Array.from({ length: total }, (_, i) => <i class:list={{ on: i < k }} />)}</div><span>{k}</span></div>)}
+      {tools.map(([t, k]) => <div class="tool"><span>{t}</span><div aria-hidden="true">{Array.from({ length: total }, (_, i) => <i class:list={{ on: i < k }} style={`--i:${i}`} />)}</div><span>{k}</span></div>)}
     </div>
     <p class="end"><a class="btn" href="/#contact">Get in touch</a></p>
   </article>

@@ -1,42 +1,12 @@
 import { $, $$, calm, clamp, span, isSmall } from './util.js';
+import { branch, sideVines } from './vines.js';
 
 const root = document.documentElement;
 root.classList.add('js');
-let view = 'home', cubes = null, snap = 1, letters = [], stops = [], reel = [], io;
-const mouse = { x: innerWidth * 0.7, y: innerHeight * 0.4, rx: 20, ry: 30, on: 0 };
+let view = 'home', forest = null, snap = 1, letters = [], stops = [], vines = [], path = null, hang = null, io;
+const mouse = { x: innerWidth * 0.7, y: innerHeight * 0.4, sway: 0, on: 0 };
 
-// ---------- Images arrive as big pixels and sharpen ----------
-const steps = [7, 14, 28, 56, 112];
-function resolve(el) {
-  const im = $('img', el);
-  if (calm || el.done || !im) return;
-  el.done = true;
-  const c = document.createElement('canvas'), x = c.getContext('2d'); el.append(c);
-  const go = () => {
-    let i = 0; const r = im.naturalHeight / im.naturalWidth;
-    const t = setInterval(() => {
-      if (i >= steps.length) { clearInterval(t); c.remove(); return; }
-      c.width = steps[i]; c.height = Math.max(2, Math.round(steps[i++] * r)); x.drawImage(im, 0, 0, c.width, c.height);
-    }, 130);
-  };
-  if (im.complete && im.naturalWidth) go();
-  else { im.addEventListener('load', go, { once: true }); im.addEventListener('error', () => c.remove(), { once: true }); }
-}
-
-// ---------- Film slots ----------
-const hues = [[255, 116, 51], [60, 150, 150], [227, 237, 230], [190, 90, 60], [40, 110, 115], [240, 160, 90], [120, 170, 160], [210, 70, 40]];
-function noise(t) {
-  for (const { c, x, i } of reel) {
-    const b = c.getBoundingClientRect();
-    if (b.right < 0 || b.left > innerWidth || b.bottom < 0 || b.top > innerHeight) continue;
-    const d = x.createImageData(64, 36), h = hues[i % 8];
-    for (let j = 0; j < 2304; j++) {
-      const u = j % 64, v = (j / 64) | 0, a = (Math.sin(u * 0.13 + t * 0.9 + i * 2) + Math.sin(v * 0.24 - t * 0.7 + i) + Math.sin((u + v) * 0.1 + t * 0.5)) / 6 + 0.5, g = Math.round(clamp(a * a * 1.05 - 0.08) * 6) / 6;
-      d.data.set([h[0] * g + 6, h[1] * g + 16, h[2] * g + 16, 255], j * 4);
-    }
-    x.putImageData(d, 0, 0);
-  }
-}
+// ---------- Films ----------
 function play(b) {
   const d = $('#player'), f = document.createElement('iframe');
   f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0`;
@@ -61,18 +31,24 @@ function split(e) {
   return { e, c: $$('.ch', e).map((s) => ({ s, w: 100 })) };
 }
 
-// ---------- CV flight path ----------
+// ---------- CV branch, and the branch the films hang from ----------
 function drawPath() {
-  const p = $('#path'); if (!p) return;
-  const W = p.getBoundingClientRect(); let d = '', q;
-  $$('.stop').forEach((s, i) => {
-    // down the left edge of each stop, then across in the gap, so the line never crosses text
+  const p = $('#path'); if (!p || !p.clientWidth) return;
+  let d = '', q;
+  stops.forEach((s) => {
+    // down the left edge of each stop, then across in the gap, so the branch never crosses text
     const x = s.offsetLeft + 11, y = s.offsetTop + 18, m = q && (q[1] + y) / 2;
-    d += q ? `L${q[0]} ${q[1]}C${q[0]} ${m} ${x} ${m} ${x} ${y}` : `M${x} ${y}`; q = [x, s.offsetTop + s.offsetHeight + 6];
+    d += q ? `L${q[0]} ${q[1]}C${q[0]} ${m} ${x} ${m} ${x} ${y}` : `M${x} ${y - 90}Q${x - 26} ${y - 40} ${x} ${y}`; q = [x, s.offsetTop + s.offsetHeight + 6];
   });
-  if (W.width) $$('#line path').forEach((l) => l.setAttribute('d', d));
+  path = branch($('#line'), `${d}L${q[0]} ${q[1]}`, { width: isSmall() ? 4 : 7, gap: isSmall() ? 120 : 92, size: isSmall() ? 0.6 : 1, seed: 17, side: 1 });
 }
-const ro = new ResizeObserver(drawPath);
+function drawHang() {
+  const R = $('#reel'), svg = $('#hang'); hang = null; if (!R || !svg) return;
+  const W = R.scrollWidth; svg.setAttribute('viewBox', `0 0 ${W} 60`); svg.style.width = W + 'px';
+  let d = 'M-20 34', x = -20; for (let i = 0; x < W + 20; i++) { const n = x + 330; d += `C${x + 110} ${i % 2 ? 44 : 14} ${n - 110} ${i % 2 ? 42 : 12} ${n} ${i % 2 ? 34 : 26}`; x = n; }
+  hang = branch(svg, d, { width: 9, gap: 66, size: 1, seed: 23 });
+}
+const ro = new ResizeObserver(() => { drawPath(); drawHang(); vines.forEach((v) => v.draw()); });
 
 // ---------- Full-size images on project pages ----------
 function gallery() {
@@ -92,61 +68,66 @@ function gallery() {
 function init() {
   view = root.dataset.view; snap = 1; root.classList.add('js');
   io?.disconnect();
-  io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); resolve(e.target); } }), { threshold: 0.15 });
+  io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.add('in'); } }), { threshold: 0.12 });
   $$('.shot').forEach((s) => { if (!s.closest('#frame')) io.observe(s); });
   letters = $$('.flex').filter((e) => !$('.sr', e)).map(split);
-  reel = $$('.film').map((b) => ({ c: $('canvas', b), i: +b.dataset.hue })).map((o) => ({ ...o, x: o.c.getContext('2d') }));
   $$('.film[data-yt]').forEach((b) => b.addEventListener('click', () => play(b)));
   $$('dialog').forEach((d) => { $('[data-close]', d).addEventListener('click', () => d.close()); d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); });
   $$('.filters button').forEach((b) => b.addEventListener('click', () => {
     $$('.filters button').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     $$('.tile').forEach((t) => { t.hidden = !!b.dataset.f && t.dataset.type !== b.dataset.f; });
   }));
-  stops = $$('.stop'); ro.disconnect(); if ($('#path')) ro.observe($('#path'));
-  gallery(); cubes?.page();
+  stops = $$('.stop'); vines = sideVines(); ro.disconnect(); $$('#path,#reel,[data-vines]').forEach((e) => ro.observe(e));
+  gallery(); forest?.page();
   $('#cur').className = '';
 }
 document.addEventListener('astro:page-load', init);
 
-// ---------- Pixel wipe between pages ----------
-const wc = $('#wipe'), wx = wc.getContext('2d');
-let order = [];
-const paint = (test, ms) => new Promise((ok) => {
-  const w = wc.width, h = wc.height, t0 = performance.now(); let done = false;
+// ---------- Leaves blow across between pages ----------
+const wc = $('#wipe'), wx = wc.getContext('2d'), blade = new Path2D('M-50 0C-32-34 14-40 56-4C18 36-30 32-50 0Z');
+let litter = [];
+const paint = (cover, ms) => new Promise((ok) => {
+  const t0 = performance.now(), W = wc.width, H = wc.height; let done = false;
   const end = () => { if (!done) { done = true; ok(); } };
   setTimeout(end, ms + 250); // never block a page change
   (function f() {
-    const t = (performance.now() - t0) / ms; wx.clearRect(0, 0, w, h);
-    for (const [a, i] of order) if (test(a, Math.min(t, 1.01))) { wx.fillStyle = i % 23 ? '#0f4247' : '#ff7433'; wx.fillRect(i % w, (i / w) | 0, 1, 1); }
+    const t = Math.min(1, (performance.now() - t0) / ms); wx.clearRect(0, 0, W, H);
+    for (const l of litter) {
+      const k = clamp((t * 1.6 - l.d) / 0.6), e = cover ? 1 - (1 - k) ** 3 : 1 - k ** 3; if (e <= 0.01) continue;
+      const off = cover ? (1 - e) * -340 : (1 - e) * 420;
+      wx.setTransform(l.s * e, 0, 0, l.s * e, l.x + off, l.y + Math.sin(k * 3 + l.r) * 30); wx.rotate(l.r + (1 - e) * 2.4); wx.fillStyle = l.c; wx.fill(blade);
+    }
+    wx.setTransform(1, 0, 0, 1, 0, 0);
     if (t < 1 && !done) requestAnimationFrame(f); else end();
   })();
 });
 if (!calm) {
   document.addEventListener('astro:before-preparation', (e) => {
-    const load = e.loader;
-    const w = (wc.width = Math.ceil(innerWidth / 48)), h = (wc.height = Math.ceil(innerHeight / 48));
-    order = Array.from({ length: w * h }, (_, i) => [((i % w) / w) * 0.55 + Math.random() * 0.45, i]);
-    e.loader = async () => { await Promise.all([load(), paint((a, t) => a < t, 420)]); };
+    const load = e.loader, W = (wc.width = innerWidth), H = (wc.height = innerHeight), c = ['#24452f', '#1b3726', '#2f5a3a', '#3d6b3a', '#16301f'];
+    litter = [];
+    for (let y = -40; y < H + 80; y += 74) for (let x = -40; x < W + 80; x += 74) litter.push({ x: x + Math.random() * 40, y: y + Math.random() * 40, r: Math.random() * 6.28, s: 1.75 + Math.random() * 0.7, d: (x / W) * 0.65 + Math.random() * 0.3, c: Math.random() > 0.95 ? '#ff7433' : c[(Math.random() * 5) | 0] });
+    litter.sort(() => Math.random() - 0.5);
+    e.loader = async () => { await Promise.all([load(), paint(true, 620)]); };
   });
-  document.addEventListener('astro:page-load', () => { if (order.length) paint((a, t) => a > t, 460).then(() => { wx.clearRect(0, 0, wc.width, wc.height); order = []; }); });
+  document.addEventListener('astro:page-load', () => { if (litter.length) paint(false, 700).then(() => { wx.clearRect(0, 0, wc.width, wc.height); litter = []; }); });
 }
 
 // ---------- Cursor ----------
-const cur = $('#cur'), cube = $('.cube'), label = $('#cur span'); let last = [0, 0];
+const cur = $('#cur'), sprig = $('#cur svg'), label = $('#cur span'); let last = [0, 0];
 if (matchMedia('(hover:hover) and (pointer:fine)').matches && !calm) {
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     root.classList.add('cc'); mouse.on = 1;
-    mouse.rx -= (e.clientY - mouse.y) * 0.9; mouse.ry += (e.clientX - mouse.x) * 0.9; mouse.x = e.clientX; mouse.y = e.clientY;
+    mouse.sway = clamp(mouse.sway + (e.clientX - mouse.x) * 0.9, -48, 48); mouse.x = e.clientX; mouse.y = e.clientY;
     cur.style.transform = `translate(${mouse.x}px,${mouse.y}px)`;
     const host = $('dialog[open]') ?? document.body; if (cur.parentNode !== host) host.append(cur);
     const l = e.target.closest?.('[data-cur]');
     cur.classList.toggle('hot', !!e.target.closest?.('a,button')); cur.classList.toggle('lab', !!l); if (l) label.textContent = l.dataset.cur;
-    const g = [Math.round(mouse.x / 14), Math.round(mouse.y / 14)];
+    const g = [Math.round(mouse.x / 34), Math.round(mouse.y / 34)];
     if (g[0] !== last[0] || g[1] !== last[1]) {
-      const c = document.createElement('div'), s = Math.random(); c.className = 'crumb'; host.append(c); c.style.background = s > 0.5 ? '#ff7433' : '#e3ede6';
-      const [px, py] = [last[0] * 14, last[1] * 14];
-      c.animate([{ transform: `translate(${px}px,${py}px) scale(1)`, opacity: 0.9 }, { transform: `translate(${px + (s - 0.5) * 40}px,${py + 46}px) scale(0) rotate(180deg)`, opacity: 0 }], { duration: 650, easing: 'ease-in' }).onfinish = () => c.remove();
+      const c = document.createElement('div'), s = Math.random(); c.className = 'crumb'; host.append(c); c.style.background = ['#ff7433', '#a5bd5c', '#7fa04a', '#e0a53a'][(s * 4) | 0];
+      const [px, py] = [last[0] * 34, last[1] * 34];
+      c.animate([{ transform: `translate(${px}px,${py}px) rotate(${s * 360}deg) scale(.5)`, opacity: 0.95 }, { transform: `translate(${px + (s - 0.5) * 70}px,${py + 45}px) rotate(${s * 360 + 120}deg) scale(1)`, opacity: 0.9, offset: 0.5 }, { transform: `translate(${px + (0.5 - s) * 50}px,${py + 110}px) rotate(${s * 360 + 260}deg) scale(.7)`, opacity: 0 }], { duration: 1500, easing: 'linear' }).onfinish = () => c.remove();
       last = g;
     }
     const t = e.target.closest?.('.tile');
@@ -159,38 +140,51 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches && !calm) {
   document.addEventListener('close', home, true); document.addEventListener('astro:before-swap', home);
 }
 
-// ---------- One loop: the scroll position moves everything ----------
-let py = scrollY, vel = 0, fly = 0, tick = 0, tw = [0, 0, 0, 0], pt = 0;
+// ---------- One loop: the scroll position grows everything ----------
+let py = scrollY, vel = 0, fly = 0, tick = 0, pt = 0, first = 0;
 const space = $('#space'), gl = $('#gl');
+const REST = { T: [1, 0, 0, 0], name: 0, grow: 1.3, season: 1, gust: 0, near: 1, wood: 0, night: 1 };
+let now = structuredClone(REST);
 function frame(ms) {
   const t = ms / 1000, H = innerHeight, y = scrollY, dv = y - py, dt = ms - pt; pt = ms; py = y;
   if (!snap) vel += (clamp(Math.abs(dv) / 90) - vel) * 0.12;
   root.classList.toggle('away', y > H * 0.4);
-  let T = [1, 0, 0, 0];
-  const reveal = $('#reveal');
+  const want = { ...REST }, grow = $('#home'), reveal = $('#reveal');
   if (view === 'home' && reveal) {
-    const rv = reveal.getBoundingClientRect(), r = -rv.top / (rv.height - H), mk = $('#mark').getBoundingClientRect();
-    T = [span(y, H * 0.06, H * 1.05), span(r, -0.3, 0.3), span(r, 0.78, 1.12), span(mk.top, H * 1.02, H * 0.5)];
-    if (!calm && cubes) { const o = span(r, 0.3, 0.42) * (1 - span(r, 0.76, 0.8)), f = $('#frame'); $('.shot', f).style.opacity = o; $('#cap').style.opacity = o; f.style.pointerEvents = o > 0.5 ? 'auto' : 'none'; }
+    const g = grow.getBoundingClientRect(), q = -g.top / (g.height - H), rv = reveal.getBoundingClientRect(), r = -rv.top / (rv.height - H), mk = $('#mark').getBoundingClientRect(), face = $('#face')?.dataset.portrait;
+    first ||= forest ? t : 0;
+    const born = first ? 1 - (1 - clamp((t - first) / 3.2)) ** 2.4 : 0;
+    Object.assign(want, {
+      T: [span(q, 0.62, 0.86), face ? span(q, 0.78, 0.95) : 0, span(r, -0.3, 0.3), span(r, 0.78, 1.14)],
+      name: span(mk.top, H * 1.02, H * 0.5), grow: born * 0.8 + span(q, 0, 0.44) * 0.56, season: span(q, 0.44, 0.63), gust: span(q, 0.54, 0.68) * (1 - span(q, 0.8, 1)),
+      near: span(q, 0.04, 0.7), wood: face ? 1 - span(q, 0.7, 0.86) : 1 - span(q, 0.7, 0.95) * 0.72 - span(r, -0.42, -0.24) * 0.28, night: span(q, 0.5, 0.86),
+    });
+    if (!calm && forest) {
+      const o = span(r, 0.3, 0.42) * (1 - span(r, 0.76, 0.8)), f = $('#frame'); $('.shot', f).style.opacity = o; $('#cap').style.opacity = o; f.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
+      const h = $('#heroText'), a = 1 - span(q, 0.16, 0.32), z = $('#quote'); h.style.opacity = a; h.style.visibility = a ? 'visible' : 'hidden'; h.style.transform = `translateY(${(a - 1) * 60}px)`; z.style.opacity = span(q, 0.74, 0.86);
+    }
     const R = $('#reel');
-    if (!isSmall() && !calm) { const f = $('#films').getBoundingClientRect(); R.style.transform = `translateX(${-clamp(-f.top / (f.height - H)) * (R.scrollWidth - innerWidth)}px)`; } else R.style.transform = '';
+    if (!isSmall() && !calm) { const f = $('#films').getBoundingClientRect(), v = clamp(-f.top / (f.height - H)); R.style.transform = `translateX(${-v * (R.scrollWidth - innerWidth)}px)`; R.style.setProperty('--swing', `${clamp(dv / 26, -2.4, 2.4)}deg`); hang?.(((v * (R.scrollWidth - innerWidth) + innerWidth * 0.94 * span(f.top, H * 0.9, 0)) / R.scrollWidth)); }
+    else { R.style.transform = ''; hang?.(1); }
     if (!calm && !isSmall()) $$('.tile').forEach((c, i) => { const b = c.getBoundingClientRect(); if (b.bottom > -200 && b.top < H + 200) c.style.setProperty('--y', i % 2 ? ((b.top + b.height / 2) / H - 0.5) * 60 + 'px' : '0px'); });
   }
-  if (reel.length && tick % 4 === 0) noise(calm ? 0 : t);
-  if (view === 'cv') {
-    const b = $('#path').getBoundingClientRect(), lit = $('.lit'), L = lit.getAttribute('d') ? lit.getTotalLength() : 0;
-    if (L) { lit.style.strokeDasharray = L; lit.style.strokeDashoffset = L * (1 - clamp((H * 0.62 - b.top) / b.height)); }
+  if (view === 'cv' && $('#path')) {
+    const b = $('#path').getBoundingClientRect(); path?.(calm ? 1 : (H * 0.66 - b.top) / b.height);
     stops.forEach((s) => s.classList.toggle('on', s.getBoundingClientRect().top < H * 0.72));
+    $$('.tool').forEach((s) => s.classList.toggle('on', calm || s.getBoundingClientRect().top < H * 0.9));
   }
-  tw = tw.map((v, i) => v + (T[i] - v) * (calm || snap ? 1 : 0.14)); snap = 0;
-  space.style.opacity = clamp(tw[0] * 1.4);
-  fly += 0.02 + vel * 0.55;
-  if (cubes) {
-    if (calm) { if (view === 'home') cubes.draw([0, 0, 0, 0], 0, 0, 0, mouse, 0); gl.style.opacity = view === 'home' ? 1 - T[0] : 0; }
-    else cubes.draw(tw, t, fly, vel, mouse, dt);
+  vines.forEach((v) => (calm ? v.tick(1e6) : v.tick(H)));
+  const k = calm || snap ? 1 : 0.13, to = (a, b) => a + (b - a) * k;
+  for (const n in want) now[n] = n === 'T' ? now.T.map((v, i) => to(v, want.T[i])) : to(now[n], want[n]);
+  snap = 0;
+  space.style.opacity = now.night;
+  fly += 0.02 + vel * 0.5;
+  if (forest) {
+    if (calm) { if (view === 'home') forest.draw({ ...REST, T: [0, 0, 0, 0], season: 0, near: 0, wood: 1, night: 0 }, 0, 0, 0, { x: 0, y: 0, on: 0 }, 0); const o = view === 'home' ? 1 - clamp(y / H) : 0; gl.style.opacity = o; space.style.opacity = 1 - o; }
+    else forest.draw(now, t, fly, vel, mouse, dt);
   }
   if (!calm) {
-    cube.style.transform = `rotateX(${(mouse.rx += 0.25)}deg) rotateY(${(mouse.ry += 0.35)}deg)`;
+    mouse.sway *= 0.93; sprig.style.transform = `rotate(${mouse.sway + Math.sin(t * 2.2) * 5}deg)`;
     if (tick % 2 === 0) for (const L of letters) {
       const b = L.e.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > H) continue;
       for (const c of L.c) {
@@ -204,4 +198,4 @@ function frame(ms) {
 requestAnimationFrame(frame);
 
 // The 3D part loads after the text is on screen. Without WebGL the images simply show.
-import('./cubes.js').then(({ createCubes }) => { cubes = createCubes(gl); cubes.page(); snap = 1; root.classList.add('gl'); }).catch(() => root.classList.add('nogl'));
+import('./forest.js').then(({ createForest }) => { forest = createForest(gl); forest.page(); snap = 1; root.classList.add('gl'); }).catch(() => root.classList.add('nogl'));

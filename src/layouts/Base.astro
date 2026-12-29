@@ -19,7 +19,7 @@ const person = { '@context': 'https://schema.org', '@type': 'Person', name: site
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{full}</title>
   <meta name="description" content={description}>
-  <meta name="theme-color" content="#0f4247">
+  <meta name="theme-color" content="#1c3a2a">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   {Astro.site && <link rel="canonical" href={abs(Astro.url.pathname)}>}
   <meta property="og:type" content="website">
@@ -41,7 +41,7 @@ const person = { '@context': 'https://schema.org', '@type': 'Person', name: site
   <main id="main"><slot /></main>
   <dialog id="player" aria-label="Film player"><button class="btn" data-close>Close</button><div class="screen"></div></dialog>
   <canvas id="wipe" aria-hidden="true" transition:persist></canvas>
-  <div id="cur" aria-hidden="true" transition:persist><i class="cube"><b></b><b></b><b></b><b></b><b></b><b></b></i><span></span></div>
+  <div id="cur" aria-hidden="true" transition:persist><svg viewBox="-30 -4 60 60"><path class="stalk" d="M0 0Q3 14 0 26"/><path class="l1" d="M1 12C14 6 25 12 27 27C14 28 4 23 1 12Z"/><path class="l2" d="M1 18C-12 13-23 19-25 34C-12 35-2 29 1 18Z"/></svg><span></span></div>
   <script>import '../scripts/main.js';</script>
 </body>
 </html>

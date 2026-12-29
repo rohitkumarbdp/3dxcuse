@@ -21,7 +21,7 @@ Then open http://localhost:4321.
 | Projects, titles, text, order | `src/data/projects.js` |
 | CV text | `src/data/cv.js` |
 | Email, phone, social links | `src/data/site.js` |
-| Akshat's picture for the cube portrait | save as `src/assets/portrait.jpg` |
+| Akshat's picture, drawn in leaves on the home page | save as `src/assets/portrait.jpg` |
 
 **Project images:** put the renders in the project's folder (named in `projects.js`), then run `npm run images`. It trims black or white film bars and writes web-sized copies to `src/assets/work`. The source folders and any PDF stay on your computer and are not uploaded to GitHub.
 

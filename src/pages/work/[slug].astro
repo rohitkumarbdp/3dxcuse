@@ -21,8 +21,8 @@ const kind = p.type === 'archviz' ? 'Architectural visualization' : '3D environm
       <div><p class="lead">{p.text || `${kind} made in ${p.tools.join(' and ')}.`}</p></div>
       <div><p>{p.tools.join(', ')}</p><p>{countLabel(rest.length + 1)}, published {p.year}</p><p><a href={`https://www.artstation.com/artwork/${p.artstation}`} target="_blank" rel="noopener">See it on ArtStation</a></p></div>
     </div>
-    {mine.length > 0 && <div class="clips">{mine.map((f, i) => <Film film={f} index={i} />)}</div>}
-    <div class="shots" data-n={rest.length}>
+    {mine.length > 0 && <div class="clips">{mine.map((f) => <Film film={f} />)}</div>}
+    <div class="shots" data-vines data-n={rest.length}>
       {rest.map((s, i) => <button type="button" class="open" data-cur="Zoom" aria-label={`Open ${p.title}, image ${i + 2}`}><Shot src={s} alt={`${p.title}, image ${i + 2}`} sizes="90vw" /></button>)}
     </div>
     <div class="next"><p>Next project</p><a href={`/work/${next.slug}`} class="big" data-cur="Next">{next.title}</a></div>
